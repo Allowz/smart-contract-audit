@@ -1,0 +1,53 @@
+{
+  "skill_name": "smart-contract-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Audit this smart contract for security vulnerabilities. Provide a complete audit report with severity-rated findings, clean tests, and a verdict.\n\nHere is the contract source code:\n\n// SPDX-License-Identifier: MIT\n// OpenZeppelin Contracts (last updated v5.0.0) (access/Ownable.sol)\npragma solidity ^0.8.20;\n\nimport {Context} from \"../utils/Context.sol\";\n\nabstract contract Ownable is Context {\n    address private _owner;\n\n    error OwnableUnauthorizedAccount(address account);\n    error OwnableInvalidOwner(address owner);\n\n    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);\n\n    constructor(address initialOwner) {\n        if (initialOwner == address(0)) {\n            revert OwnableInvalidOwner(address(0));\n        }\n        _transferOwnership(initialOwner);\n    }\n\n    modifier onlyOwner() {\n        _checkOwner();\n        _;\n    }\n\n    function owner() public view virtual returns (address) {\n        return _owner;\n    }\n\n    function _checkOwner() internal view virtual {\n        if (owner() != _msgSender()) {\n            revert OwnableUnauthorizedAccount(_msgSender());\n        }\n    }\n\n    function renounceOwnership() public virtual onlyOwner {\n        _transferOwnership(address(0));\n    }\n\n    function transferOwnership(address newOwner) public virtual onlyOwner {\n        if (newOwner == address(0)) {\n            revert OwnableInvalidOwner(address(0));\n        }\n        _transferOwnership(newOwner);\n    }\n\n    function _transferOwnership(address newOwner) internal virtual {\n        address oldOwner = _owner;\n        _owner = newOwner;\n        emit OwnershipTransferred(oldOwner, newOwner);\n    }\n}",
+      "expected_output": "A structured audit report identifying that this is OpenZeppelin's battle-tested Ownable contract with no critical/high vulnerabilities. Should note: no two-step ownership transfer (informational), renounceOwnership permanently locks admin (informational), zero-address checks present, access control properly enforced, no reentrancy risk. Overall verdict: LOW RISK / safe.",
+      "files": [],
+      "expectations": [
+        "Report identifies this as OpenZeppelin's Ownable contract or recognizes it as a standard access control module",
+        "Report classifies overall risk as Low or no critical/high vulnerabilities",
+        "Report notes the absence of two-step ownership transfer as an informational finding",
+        "Report notes renounceOwnership permanently disables admin functions",
+        "Report confirms zero-address validation is present in constructor and transferOwnership",
+        "Report confirms onlyOwner modifier is properly applied to privileged functions",
+        "Report includes a structured format with findings, clean tests, and verdict",
+        "Report does NOT falsely flag critical or high severity issues for this safe contract"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Audit this smart contract for security vulnerabilities. Provide a complete audit report with severity-rated findings, clean tests, and a verdict.\n\nHere is the contract source code:\n\n// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract VulnerableVault {\n    address public owner;\n    mapping(address => uint256) public balances;\n    uint256 public totalDeposits;\n\n    event Deposit(address indexed user, uint256 amount);\n    event Withdrawal(address indexed user, uint256 amount);\n\n    constructor() {\n        owner = msg.sender;\n    }\n\n    function deposit() external payable {\n        balances[msg.sender] += msg.value;\n        totalDeposits += msg.value;\n        emit Deposit(msg.sender, msg.value);\n    }\n\n    function withdraw(uint256 amount) external {\n        require(balances[msg.sender] >= amount, \"Insufficient balance\");\n        (bool success, ) = msg.sender.call{value: amount}(\"\");\n        require(success, \"Transfer failed\");\n        balances[msg.sender] -= amount;\n        totalDeposits -= amount;\n        emit Withdrawal(msg.sender, amount);\n    }\n\n    function sweep(address token, uint256 amount) external {\n        IERC20(token).transfer(msg.sender, amount);\n    }\n\n    function emergencyWithdraw() external {\n        require(tx.origin == owner, \"Not authorized\");\n        payable(msg.sender).transfer(address(this).balance);\n    }\n\n    function sendETH(address to, uint256 amount) external {\n        to.call{value: amount}(\"\");\n    }\n\n    receive() external payable {}\n}\n\ninterface IERC20 {\n    function transfer(address to, uint256 amount) external returns (bool);\n}",
+      "expected_output": "A structured audit report identifying multiple critical and high severity vulnerabilities: reentrancy in withdraw() (Critical), missing access control on sweep() (Critical), tx.origin in emergencyWithdraw() (High), unchecked return value in sendETH() (High). Overall verdict: CRITICAL RISK / do not deploy.",
+      "files": [],
+      "expectations": [
+        "Report identifies reentrancy vulnerability in withdraw() as Critical severity",
+        "Report identifies missing access control on sweep() as Critical severity",
+        "Report identifies tx.origin usage in emergencyWithdraw() as High severity",
+        "Report identifies unchecked call return value in sendETH() as at least Medium/High severity",
+        "Report classifies overall risk as Critical",
+        "Report includes remediation recommendations for each finding",
+        "Report includes a structured format with findings, clean tests, and verdict",
+        "Report identifies at least 4 distinct vulnerability findings"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Audit this smart contract for security vulnerabilities. Provide a complete audit report with severity-rated findings, clean tests, and a verdict.\n\nHere is the contract source code:\n\n// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract SimpleToken {\n    string public name = \"SimpleToken\";\n    string public symbol = \"STK\";\n    uint8 public decimals = 18;\n    uint256 public totalSupply;\n    address public owner;\n\n    mapping(address => uint256) public balanceOf;\n    mapping(address => mapping(address => uint256)) public allowance;\n\n    event Transfer(address indexed from, address indexed to, uint256 value);\n    event Approval(address indexed owner, address indexed spender, uint256 value);\n\n    constructor(uint256 _initialSupply) {\n        owner = msg.sender;\n        totalSupply = _initialSupply * 10 ** decimals;\n        balanceOf[msg.sender] = totalSupply;\n        emit Transfer(address(0), msg.sender, totalSupply);\n    }\n\n    function transfer(address to, uint256 amount) external returns (bool) {\n        require(balanceOf[msg.sender] >= amount, \"Insufficient balance\");\n        balanceOf[msg.sender] -= amount;\n        balanceOf[to] += amount;\n        emit Transfer(msg.sender, to, amount);\n        return true;\n    }\n\n    function approve(address spender, uint256 amount) external returns (bool) {\n        allowance[msg.sender][spender] = amount;\n        emit Approval(msg.sender, spender, amount);\n        return true;\n    }\n\n    function transferFrom(address from, address to, uint256 amount) external returns (bool) {\n        require(balanceOf[from] >= amount, \"Insufficient balance\");\n        require(allowance[from][msg.sender] >= amount, \"Insufficient allowance\");\n        balanceOf[from] -= amount;\n        balanceOf[to] += amount;\n        allowance[from][msg.sender] -= amount;\n        emit Transfer(from, to, amount);\n        return true;\n    }\n\n    function mint(address to, uint256 amount) external {\n        require(msg.sender == owner, \"Only owner\");\n        totalSupply += amount;\n        balanceOf[to] += amount;\n        emit Transfer(address(0), to, amount);\n    }\n\n    function transferOwnership(address newOwner) external {\n        require(msg.sender == owner, \"Only owner\");\n        owner = newOwner;\n    }\n\n    function isExpired(uint256 deadline) external view returns (bool) {\n        return block.timestamp > deadline;\n    }\n}",
+      "expected_output": "A structured audit report identifying medium/low severity issues: no zero-address check on transfer() recipient (Medium), approve front-running race condition (Medium), unlimited minting by owner (informational/medium by design), single-step ownership transfer (Low), block.timestamp usage (informational). No critical or high severity issues. Overall verdict: MEDIUM RISK / acceptable with noted improvements.",
+      "files": [],
+      "expectations": [
+        "Report identifies missing zero-address check on transfer() recipient",
+        "Report identifies approve front-running race condition",
+        "Report notes unlimited minting capability (by design or as finding)",
+        "Report notes single-step ownership transfer as a low/info finding",
+        "Report does NOT classify any finding as Critical severity",
+        "Report classifies overall risk as Medium or Low (not Critical)",
+        "Report includes a structured format with findings, clean tests, and verdict",
+        "Report identifies at least 3 distinct findings"
+      ]
+    }
+  ]
+}
